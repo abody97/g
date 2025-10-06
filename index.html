@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مولد الباركود الدائم</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- QR Code Generation Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+        }
+        /* Custom styles for the QR code placeholder */
+        #qrcode-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 2px dashed #d1d5db; /* gray-300 */
+            min-height: 256px;
+            width: 256px;
+            background-color: #f9fafb; /* gray-50 */
+            transition: all 0.3s ease-in-out;
+        }
+        #qrcode-container.has-code {
+            border-style: solid;
+            border-color: #10b981; /* emerald-500 */
+            padding: 1rem;
+            background-color: white;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+
+    <div class="w-full max-w-md mx-auto bg-white rounded-2xl shadow-lg p-6 md:p-8">
+        
+        <!-- Header Section -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800">مولد الباركود</h1>
+            <p class="text-gray-500 mt-2">أنشئ باركود (QR Code) خاص بك بسهولة وسرعة.</p>
+        </div>
+
+        <!-- Input Section -->
+        <div class="space-y-4">
+            <div>
+                <label for="text-input" class="block mb-2 text-sm font-medium text-gray-700">أدخل الرابط أو النص هنا:</label>
+                <input type="text" id="text-input" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" placeholder="https://example.com">
+            </div>
+            
+            <button id="generate-btn" class="w-full text-white bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-3 text-center transition-colors">
+                إنشاء الباركود
+            </button>
+        </div>
+
+        <!-- QR Code Display Area -->
+        <div class="mt-8 flex flex-col items-center">
+            <div id="qrcode-container" class="rounded-lg shadow-inner">
+                 <span id="placeholder-text" class="text-gray-400">سيظهر الباركود هنا</span>
+            </div>
+        </div>
+
+        <!-- Download Button -->
+        <div class="mt-6 text-center">
+            <button id="download-btn" class="w-full text-white bg-emerald-500 hover:bg-emerald-600 focus:ring-4 focus:outline-none focus:ring-emerald-300 font-medium rounded-lg text-sm px-5 py-3 text-center transition-opacity opacity-0 hidden">
+                تحميل الباركود (PNG)
+            </button>
+            <p id="error-message" class="text-red-500 text-sm mt-2 hidden"></p>
+        </div>
+
+    </div>
+
+    <script>
+        // Get references to DOM elements
+        const textInput = document.getElementById('text-input');
+        const generateBtn = document.getElementById('generate-btn');
+        const downloadBtn = document.getElementById('download-btn');
+        const qrcodeContainer = document.getElementById('qrcode-container');
+        const placeholderText = document.getElementById('placeholder-text');
+        const errorMessage = document.getElementById('error-message');
+        let qrcode = null;
+
+        // Function to generate the QR code
+        const generateQRCode = () => {
+            const data = textInput.value.trim();
+            
+            // Clear previous QR code and error messages
+            qrcodeContainer.innerHTML = '';
+            placeholderText.style.display = 'none';
+            errorMessage.classList.add('hidden');
+            qrcodeContainer.classList.remove('has-code');
+            
+            if (data === "") {
+                errorMessage.textContent = 'الرجاء إدخال رابط أو نص لإنشاء الباركود.';
+                errorMessage.classList.remove('hidden');
+                qrcodeContainer.innerHTML = ''; // Ensure container is empty
+                placeholderText.style.display = 'block'; // Show placeholder again
+                downloadBtn.classList.add('opacity-0', 'hidden');
+                return;
+            }
+
+            // Generate new QR code
+            try {
+                qrcode = new QRCode(qrcodeContainer, {
+                    text: data,
+                    width: 256,
+                    height: 256,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+                
+                // Style the container and show the download button
+                qrcodeContainer.classList.add('has-code');
+                downloadBtn.classList.remove('hidden');
+                setTimeout(() => downloadBtn.classList.remove('opacity-0'), 10); // For smooth transition
+
+            } catch (error) {
+                console.error("QR Code generation failed:", error);
+                errorMessage.textContent = 'حدث خطأ أثناء إنشاء الباركود. حاول مرة أخرى.';
+                errorMessage.classList.remove('hidden');
+            }
+        };
+        
+        // Event listener for the generate button
+        generateBtn.addEventListener('click', generateQRCode);
+
+        // Allow generating by pressing Enter key
+        textInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                generateQRCode();
+            }
+        });
+
+        // Event listener for the download button
+        downloadBtn.addEventListener('click', () => {
+            // Find the generated image inside the container
+            const qrImage = qrcodeContainer.querySelector('img');
+            
+            if (qrImage) {
+                const link = document.createElement('a');
+                link.href = qrImage.src;
+                link.download = 'qrcode.png';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            } else {
+                 // Fallback for canvas if library uses it
+                const qrCanvas = qrcodeContainer.querySelector('canvas');
+                 if(qrCanvas) {
+                    const link = document.createElement('a');
+                    link.href = qrCanvas.toDataURL('image/png');
+                    link.download = 'qrcode.png';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                 } else {
+                    errorMessage.textContent = 'لم يتم العثور على صورة الباركود للتحميل.';
+                    errorMessage.classList.remove('hidden');
+                 }
+            }
+        });
+    </script>
+
+</body>
+</html>
